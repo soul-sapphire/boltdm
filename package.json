@@ -1,0 +1,19 @@
+{
+  "name": "boltdm",
+  "version": "1.0.0",
+  "description": "BoltDM — Fast, zero-merge, adaptive Internet Download Manager with zero dependencies",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": {
+    "boltdm": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "cli": "node src/cli.js",
+    "test": "node test/engine.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

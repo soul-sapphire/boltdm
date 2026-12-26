@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "BoltDM — Fast Download Accelerator",
+  "version": "1.0.0",
+  "description": "Automatically intercepts browser downloads and sends them (with cookies & headers) to BoltDM's zero-merge adaptive engine.",
+  "permissions": [
+    "downloads",
+    "cookies",
+    "contextMenus",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:6809/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BoltDM"
+  }
+}

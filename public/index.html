@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BoltDM — Zero-Merge Adaptive Download Manager</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">⚡</div>
+        <div>
+          <h1>BoltDM</h1>
+          <span class="brand-sub">Zero-Merge Adaptive Engine</span>
+        </div>
+      </div>
+
+      <div class="header-metrics">
+        <div class="metric-pill">
+          <span class="metric-label">Throughput</span>
+          <span class="metric-value" id="globalSpeed">0 B/s</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Workers</span>
+          <span class="metric-value" id="globalWorkers">0</span>
+        </div>
+        <div class="sparkline-box" title="Live global speed">
+          <svg id="speedSparkline" viewBox="0 0 120 28" preserveAspectRatio="none">
+            <polyline id="sparklinePath" fill="none" stroke="url(#sparkGrad)" stroke-width="2" points="0,26 120,26" />
+            <defs>
+              <linearGradient id="sparkGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#22d3ee" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="ecoToggle" class="btn btn-pill" title="Throttle downloads to keep gaming/calls smooth">
+          <span class="dot"></span>
+          <span id="ecoLabel">Eco Mode: Off</span>
+        </button>
+        <button id="settingsBtn" class="btn btn-icon" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Quick Add Bar -->
+    <section class="add-card">
+      <form id="addForm" class="add-form">
+        <div class="input-row">
+          <input
+            id="urlInput"
+            type="url"
+            placeholder="Paste a download URL (HTTP / HTTPS) and hit Enter..."
+            autocomplete="off"
+            required
+          />
+          <button type="button" id="toggleAdvancedBtn" class="btn btn-ghost">Options ▾</button>
+          <button type="submit" class="btn btn-primary">Download</button>
+        </div>
+
+        <div id="advancedPanel" class="advanced-panel hidden">
+          <div class="adv-grid">
+            <label class="field">
+              <span>Mirror URLs (optional, one per line — pulls chunks from all mirrors)</span>
+              <textarea id="mirrorsInput" rows="2" placeholder="https://mirror1.example.com/file.iso&#10;https://mirror2.example.com/file.iso"></textarea>
+            </label>
+            <div class="adv-col">
+              <label class="field">
+                <span>Expected SHA-256 or MD5 (auto-verifies on finish)</span>
+                <input id="hashInput" type="text" placeholder="Optional checksum hash..." />
+              </label>
+              <div class="adv-inline">
+                <label class="field">
+                  <span>Custom Filename</span>
+                  <input id="filenameInput" type="text" placeholder="Auto-detect" />
+                </label>
+                <label class="field" style="max-width: 130px;">
+                  <span>Max Conn</span>
+                  <input id="maxConnInput" type="number" min="1" max="32" value="16" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Filters & Search -->
+    <section class="toolbar">
+      <div class="tabs" id="filterTabs">
+        <button class="tab active" data-filter="all">All <span class="badge" id="countAll">0</span></button>
+        <button class="tab" data-filter="active">Active <span class="badge" id="countActive">0</span></button>
+        <button class="tab" data-filter="completed">Completed <span class="badge" id="countCompleted">0</span></button>
+        <button class="tab" data-filter="paused">Paused / Error <span class="badge" id="countPaused">0</span></button>
+      </div>
+      <div class="toolbar-right">
+        <input id="searchInput" class="search-input" type="search" placeholder="Filter by filename..." />
+        <button id="clearCompletedBtn" class="btn btn-ghost btn-sm">Clear Completed</button>
+      </div>
+    </section>
+
+    <!-- Download List -->
+    <main id="downloadList" class="download-list">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">⚡</div>
+        <h2>Ready for high-speed downloads</h2>
+        <p>Paste any direct link above or install the included Chrome/Edge extension to auto-capture downloads with zero rebuild wait.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Engine Settings</h3>
+        <button class="btn btn-icon" data-close="settingsModal">✕</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <label class="field">
+          <span>Download Directory</span>
+          <input id="setDownloadDir" type="text" required />
+        </label>
+        <div class="adv-inline">
+          <label class="field">
+            <span>Max Concurrent Files</span>
+            <input id="setMaxConcurrent" type="number" min="1" max="10" />
+          </label>
+          <label class="field">
+            <span>Max Connections / File</span>
+            <input id="setMaxConnections" type="number" min="1" max="32" />
+          </label>
+        </div>
+        <div class="adv-inline">
+          <label class="field">
+            <span>Global Speed Limit (MB/s, 0 = Unlimited)</span>
+            <input id="setSpeedLimit" type="number" min="0" step="0.5" />
+          </label>
+          <label class="field">
+            <span>Eco Mode Cap (MB/s)</span>
+            <input id="setEcoLimit" type="number" min="0.1" step="0.5" />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="settingsModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Refresh Expired URL Modal -->
+  <div id="refreshModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="refreshModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Refresh Expired URL</h3>
+        <button class="btn btn-icon" data-close="refreshModal">✕</button>
+      </div>
+      <form id="refreshForm" class="modal-body">
+        <p class="modal-hint">Paste the fresh download URL below. BoltDM will keep every byte already downloaded and resume from the exact remaining ranges.</p>
+        <input type="hidden" id="refreshTaskId" />
+        <label class="field">
+          <span>New URL</span>
+          <input id="refreshUrlInput" type="url" required placeholder="https://..." />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="refreshModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update & Resume</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
